@@ -1,0 +1,68 @@
+from src.testbench.test_config import TestConfig
+from src.testbench.measurement import Measurement
+import random as rd
+import datetime as dt
+import time
+
+class TestRun:
+    def __init__(self, config):
+        self.config = config
+        self.status = "NOT_STARTED"
+        self.start_time = None
+        self.end_time = None
+        self.measurements = []
+        self.overall_result = True
+
+    @property
+    def config(self):
+        return self._config
+
+    @config.setter
+    def config(self, config):
+        if isinstance(config, TestConfig):
+            self._config = config
+        else:
+            raise TypeError("Object is not an instance of TestConfig class")
+
+    def generate_reading(self):
+        reading = rd.uniform(20.0, 30.0)
+        mt = Measurement(self.config.sensor, reading)
+        self.measurements.append(mt)
+        return mt
+
+    def execute(self):
+        if self.status == "NOT_STARTED":
+            self.status = "RUNNING"
+            self.start_time = dt.datetime.now()
+            num_readings = self.config.num_readings
+            for i in range(num_readings - 1):
+                self.generate_reading()
+                time.sleep(self.config.interval)
+            self.generate_reading()
+
+            self.overall_evaluation()
+
+            self.status = "COMPLETED"
+            self.end_time = dt.datetime.now()
+
+            print(f"Status: {self.status} | Overall Result: {self.overall_result}")
+            
+        else:
+            if self.status == "COMPLETED":
+                raise ValueError("Test has been executed already")
+            elif self.status == "RUNNING":
+                raise ValueError("Test is running!!")
+
+    def evaluate(self, measurement):
+        if measurement.value >= self.config.lower_limit and measurement.value <= self.config.upper_limit:
+            return True
+        else:
+            return False
+
+    def overall_evaluation(self):
+        self.overall_result = True
+        for m in self.measurements:
+            if not self.evaluate(m):
+                self.overall_result = False
+            
+    
