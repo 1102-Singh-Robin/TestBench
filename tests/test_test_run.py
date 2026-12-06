@@ -6,28 +6,51 @@ from src.testbench.sensor import Sensor
 from src.testbench.measurement import Measurement
 
 class TestTestRun(unittest.TestCase):
-    def test_execute_with_mocked_readings(self):
-        sens = Sensor("T1", "Temperature", "C", "Bench 1")
-        t_conf = TestConfig("Test1", sens, 3, 0.001, 22, 28)
-        t_run = TestRun(t_conf)
+    def setUp(self):
+        self.sens = Sensor("T1", "Temperature", "C", "Bench 1")
+        self.t_conf = TestConfig("Test1", self.sens, 5, 0.001, 22, 28, 15, 40)
+        self.t_run = TestRun(self.t_conf)
+        self.readings = []
 
-        readings = iter([24.0, 29.0, 26.0])
+    def _mock_generate_reading(self):
+        value = next(self.readings)
+        measurement = Measurement(self.sens, value)
+        self.t_run.measurements.append(measurement)
+        return measurement
 
-        def mock_generate_reading():
-            value = next(readings)
-            measurement = Measurement(sens, value)
-            t_run.measurements.append(measurement)
-            return measurement
-        
-        with patch.object(t_run, "generate_reading") as m:
-            
-            m.side_effect = mock_generate_reading
+    def assert_run_result(self, expected_result, expected_count, expected_status):
+        self.assertEqual(self.t_run.overall_result, expected_result) 
+        self.assertEqual(len(self.t_run.measurements), expected_count)
+        self.assertEqual(self.t_run.status, expected_status)
+        self.assertIsNotNone(self.t_run.end_time)
+    
+    def test_execute_with_mocked_readings_aborted(self):
+        self.readings = iter([24, 26, 42, 25, 27])
 
-            t_run.execute()
+        with patch.object(self.t_run, "generate_reading") as m:
+            m.side_effect = self._mock_generate_reading
+            self.t_run.execute()
 
-            self.assertFalse(t_run.overall_result) 
-            self.assertEqual(len(t_run.measurements), 3)
-            self.assertEqual(t_run.status, "COMPLETED")
+            self.assert_run_result(False, 3, "ABORTED")
+
+
+    def test_execute_with_mocked_readings_completed(self):
+            self.readings = iter([24, 26, 27, 25, 27])
+    
+            with patch.object(self.t_run, "generate_reading") as m:
+                m.side_effect = self._mock_generate_reading
+                self.t_run.execute()
+    
+                self.assert_run_result(True, 5, "COMPLETED")
+
+    def test_execute_with_mocked_readings_aborted_lower_limit(self):
+            self.readings = iter([24, 26, 12, 25, 27])
+    
+            with patch.object(self.t_run, "generate_reading") as m:
+                m.side_effect = self._mock_generate_reading
+                self.t_run.execute()
+    
+                self.assert_run_result(False, 3, "ABORTED")
 
 if __name__ == "__main__":
     unittest.main()

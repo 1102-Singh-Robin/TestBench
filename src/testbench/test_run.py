@@ -34,16 +34,18 @@ class TestRun:
         if self.status == "NOT_STARTED":
             self.status = "RUNNING"
             self.start_time = dt.datetime.now()
-            num_readings = self.config.num_readings
-            for i in range(num_readings - 1):
-                self.generate_reading()
-                time.sleep(self.config.interval)
-            self.generate_reading()
-
+            for i in range(self.config.num_readings):
+                measurement = self.generate_reading()
+                if not self.is_safe(measurement):
+                    self.status = "ABORTED"
+                    break
+                if i < (self.config.num_readings-1):
+                    time.sleep(self.config.interval)
+            
             self.overall_evaluation()
-
-            self.status = "COMPLETED"
             self.end_time = dt.datetime.now()
+            if self.status != "ABORTED":
+                self.status = "COMPLETED"
 
             print(f"Status: {self.status} | Overall Result: {self.overall_result}")
             
@@ -52,6 +54,8 @@ class TestRun:
                 raise ValueError("Test has been executed already")
             elif self.status == "RUNNING":
                 raise ValueError("Test is running!!")
+            elif self.status == "ABORTED":
+                raise ValueError("Test got aborted!!")
 
     def evaluate(self, measurement):
         if measurement.value >= self.config.lower_limit and measurement.value <= self.config.upper_limit:
@@ -64,5 +68,10 @@ class TestRun:
         for m in self.measurements:
             if not self.evaluate(m):
                 self.overall_result = False
+
+    def is_safe(self, measurement:Measurement):
+        if measurement.value >= self.config.safety_lower_limit and measurement.value <= self.config.safety_upper_limit:
+            return True
+        return False
             
     

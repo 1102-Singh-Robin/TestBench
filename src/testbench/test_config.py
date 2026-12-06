@@ -1,21 +1,84 @@
 from src.testbench.sensor import Sensor
 
 class TestConfig:
-    def __init__(self, test_name, sensor, num_readings, interval, lower_limit, upper_limit):
+    def __init__(self, test_name, sensor, num_readings, interval, lower_limit, upper_limit, safety_lower_limit, safety_upper_limit):
         self.test_name = test_name
         self.sensor = sensor
         self.num_readings = num_readings
         self.interval = interval
+        
         self._lower_limit = None
         self._upper_limit = None
+        self._safety_lower_limit = None
+        self._safety_upper_limit = None
+
         self.lower_limit = lower_limit
         self.upper_limit = upper_limit
-        
+        self.safety_lower_limit = safety_lower_limit
+        self.safety_upper_limit = safety_upper_limit
 
+    
+    #=====================static methods=================================
     @staticmethod
-    def compare_limits(lower, upper):
-        if lower >= upper:
-            raise ValueError("Lower limit must be less than upper")
+    def validate_number(value):
+        if isinstance(value, bool):
+            raise TypeError("Boolean value not allowed")
+        if not isinstance(value, (int, float)):
+            raise TypeError("Only INT or FLOAT values are allowed")
+        
+    
+    #====================================================================
+    #helper function
+    def validate_safety_limits(self, limit_type, value):
+        up = self.upper_limit
+        low = self.lower_limit
+        s_up = self.safety_upper_limit
+        s_low = self.safety_lower_limit
+        
+        match limit_type:
+            case "upper":
+                up = value
+            case "lower":
+                low = value
+            case "safety_upper":
+                s_up = value
+            case "safety_lower":
+                s_low = value
+        if low is not None and up is not None:              
+            if low >= up:
+                raise ValueError("Lower limit should be less than upper limit")
+
+        if s_low is not None and low is not None:
+            if s_low > low:
+                raise ValueError("Lower Limit should within safety lower limit")
+
+        if s_up is not None and up is not None:
+            if s_up < up:
+                raise ValueError("Upper limit should be within Safety upper limit")   
+
+        if s_up is not None and s_low is not None:
+            if s_up <= s_low:
+                raise ValueError("Safety upper needs to be greater than Safety low")             
+    
+    @property
+    def safety_lower_limit(self):
+        return self._safety_lower_limit
+
+    @safety_lower_limit.setter
+    def safety_lower_limit(self, sf_l_limit):
+        self.validate_number(sf_l_limit)
+        self.validate_safety_limits("safety_lower", sf_l_limit)
+        self._safety_lower_limit = sf_l_limit
+
+    @property
+    def safety_upper_limit(self):
+        return self._safety_upper_limit
+
+    @safety_upper_limit.setter
+    def safety_upper_limit(self, sf_u_limit):
+        self.validate_number(sf_u_limit)
+        self.validate_safety_limits("safety_upper", sf_u_limit)
+        self._safety_upper_limit = sf_u_limit
             
     @property
     def lower_limit(self):
@@ -23,15 +86,9 @@ class TestConfig:
 
     @lower_limit.setter
     def lower_limit(self, l_limit):
-        if isinstance(l_limit, bool):
-            raise TypeError("Boolean value not allowed")
-        if not isinstance(l_limit, (int, float)):
-            raise TypeError("Only INT or FLOAT values are allowed")
-        if self._lower_limit is not None:
-            self.compare_limits(l_limit, self.upper_limit)
-            self._lower_limit = l_limit
-        else:
-            self._lower_limit = l_limit
+        self.validate_number(l_limit)
+        self.validate_safety_limits("lower", l_limit)
+        self._lower_limit = l_limit
 
     @property
     def upper_limit(self):
@@ -39,15 +96,9 @@ class TestConfig:
 
     @upper_limit.setter
     def upper_limit(self, u_limit):
-        if isinstance(u_limit, bool):
-            raise TypeError("Boolean value not allowed")
-        if not isinstance(u_limit, (int, float)):
-            raise TypeError("Only INT or FLOAT values are allowed")
-        if self._lower_limit is not None:
-            self.compare_limits(self.lower_limit, u_limit)
-            self._upper_limit = u_limit
-        else:
-            self._upper_limit = u_limit
+        self.validate_number(u_limit)
+        self.validate_safety_limits("upper", u_limit)
+        self._upper_limit = u_limit
 
     @property
     def test_name(self):
@@ -78,9 +129,9 @@ class TestConfig:
     @num_readings.setter
     def num_readings(self, val):
         if isinstance(val, bool):
-            raise TypeError("Boolean values are not accepted")
+            raise TypeError("Boolean value not allowed")
         if not isinstance(val, int):
-            raise TypeError("Only INT values are accepted")
+            raise TypeError("Only INT values are allowed")
         if val <= 0:
             raise ValueError("Number of Readings should be greater than 0")
         self._num_readings = val
@@ -92,10 +143,7 @@ class TestConfig:
 
     @interval.setter
     def interval(self, val):
-        if isinstance(val, bool):
-            raise TypeError("Boolean values are not accepted")
-        if not isinstance(val, (int, float)):
-            raise TypeError("Only INT or FLOAT values are accepted")
+        self.validate_number(val)
         if val <= 0:
             raise ValueError("Interval should be greater than 0")
         self._interval = val
