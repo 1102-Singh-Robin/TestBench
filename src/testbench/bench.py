@@ -1,6 +1,7 @@
 from src.testbench.sensor import Sensor
 from src.testbench.measurement import Measurement
 class TestBench:
+    __test__ = False
     def __init__(self, bench_name):
         self.bench_name = bench_name
         self.sensors = []

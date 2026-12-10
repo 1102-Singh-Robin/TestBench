@@ -1,6 +1,7 @@
 from src.testbench.sensor import Sensor
-
+__test__ = False
 class TestConfig:
+    __test__ = False
     def __init__(self, test_name, sensor, num_readings, interval, lower_limit, upper_limit, safety_lower_limit, safety_upper_limit):
         self.test_name = test_name
         self.sensor = sensor

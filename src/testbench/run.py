@@ -1,17 +1,18 @@
-from src.testbench.test_config import TestConfig
+from src.testbench.config import TestConfig
 from src.testbench.measurement import Measurement
 import random as rd
 import datetime as dt
 import time
 
 class TestRun:
+    __test__ = False
     def __init__(self, config):
         self.config = config
         self.status = "NOT_STARTED"
         self.start_time = None
         self.end_time = None
         self.measurements = []
-        self.overall_result = True
+        self.overall_result = None
 
     @property
     def config(self):
@@ -25,7 +26,7 @@ class TestRun:
             raise TypeError("Object is not an instance of TestConfig class")
 
     def generate_reading(self):
-        reading = rd.uniform(20.0, 30.0)
+        reading = rd.uniform(self.config.lower_limit, self.config.upper_limit)
         mt = Measurement(self.config.sensor, reading)
         self.measurements.append(mt)
         return mt
@@ -39,16 +40,16 @@ class TestRun:
                 if not self.is_safe(measurement):
                     self.status = "ABORTED"
                     break
-                if i < (self.config.num_readings-1):
+                if i < (self.config.num_readings - 1):
                     time.sleep(self.config.interval)
-            
+
             self.overall_evaluation()
             self.end_time = dt.datetime.now()
             if self.status != "ABORTED":
                 self.status = "COMPLETED"
 
             print(f"Status: {self.status} | Overall Result: {self.overall_result}")
-            
+
         else:
             if self.status == "COMPLETED":
                 raise ValueError("Test has been executed already")
@@ -58,7 +59,10 @@ class TestRun:
                 raise ValueError("Test got aborted!!")
 
     def evaluate(self, measurement):
-        if measurement.value >= self.config.lower_limit and measurement.value <= self.config.upper_limit:
+        if (
+            measurement.value >= self.config.lower_limit
+            and measurement.value <= self.config.upper_limit
+        ):
             return True
         else:
             return False
@@ -69,9 +73,10 @@ class TestRun:
             if not self.evaluate(m):
                 self.overall_result = False
 
-    def is_safe(self, measurement:Measurement):
-        if measurement.value >= self.config.safety_lower_limit and measurement.value <= self.config.safety_upper_limit:
+    def is_safe(self, measurement: Measurement):
+        if (
+            measurement.value >= self.config.safety_lower_limit
+            and measurement.value <= self.config.safety_upper_limit
+        ):
             return True
         return False
-            
-    

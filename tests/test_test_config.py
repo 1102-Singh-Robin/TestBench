@@ -1,6 +1,6 @@
 import unittest
 from src.testbench.sensor import Sensor
-from src.testbench.test_config import TestConfig
+from src.testbench.config import TestConfig
 
 class TestTestConfig(unittest.TestCase):
     def test_safety_limits(self):

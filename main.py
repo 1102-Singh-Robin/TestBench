@@ -1,73 +1,74 @@
 from src.testbench.sensor import Sensor
-from src.testbench.test_bench import TestBench
+from src.testbench.bench import TestBench
 from src.testbench.measurement import Measurement
-from src.testbench.test_config import TestConfig
-from src.testbench.test_run import TestRun
+from src.testbench.config import TestConfig
+from src.testbench.run import TestRun
+from src.testbench.databasemanager import DatabaseManager
 import time
+import sqlite3
 
+db = DatabaseManager("testbench.db")
+try:
+    db.connect()
+    db.create_tables()
+    print(db.connection.execute('''
+    SELECT name
+    FROM sqlite_master
+    WHERE type = 'table'
+    ''').fetchall())
+    
+    sens = Sensor("TEMP-101", "Temperature", "C", "Bench 1")
+    
+    """sens1 = Sensor("TEMP-201", "Temperature", "C", "Bench 1")
+    sens2 = Sensor("TEMP-301", "Temperature", "C", "Bench 1")"""
 
-def results(input: Measurement):
-    return f"Sensor Name: {input.sensor.sensor_id} |  Value: {input.value} | Unit: {input.unit} | TimeStamp: {input.timestamp}"
+    print(db.add_sensor(sens))
+    """print(db.add_sensor(sens))
+    print(db.sensor_exists("TEMP-301"))
+    print(db.add_sensor(sens1))"""
 
-
-sens_1 = Sensor("TEMP-001", "Temperature", "C", "Bench 1")
-sens_2 = Sensor("VOLT-001", "Voltage", "V", "Bench 2")
-
-tc = TestConfig("Temp Test", sens_1, 3, 1, 22, 28)
-
-tr = TestRun(tc)
-
-tr.execute()
-
-print(f"Status: {tr.status} | Number of Measurements: {len(tr.measurements)} | Start Time: {tr.start_time} | End Time: {tr.end_time}")
-
-for m in tr.measurements:
-    print(results(m))
-
-print(f"Lower: {tc.lower_limit} | Upper: {tc.upper_limit}")
-print("")
+    #print(db.get_all_sensors())
+except Exception as e:
+    print(e)
 
 try:
-    tc.lower_limit = 25
-    print(f"Lower: {tc.lower_limit} | Upper: {tc.upper_limit}")
-    print("")
-except Exception as e:
-    print("Error1: ", e)
-    print(f"Lower: {tc.lower_limit} | Upper: {tc.upper_limit}")
-    print("")
+    config = TestConfig("Temperature Test", sens, 10, 1.5, 20.0, 80.0, 10.0, 90.0)
+    config1 = TestConfig("Temperature Test", sens, 10, 1.5, 20.0, 80.0, 10.0, 90.0)
+    config2 = TestConfig("Temperature Test", sens, 9, 1.5, 20.0, 80.0, 10.0, 90.0)
+    config_id = db.get_or_create_test_config(config)
+    print("Inserted Configuration ID: ", config_id)
 
-try:
-    tc.lower_limit = 30
-    print(f"Lower: {tc.lower_limit} | Upper: {tc.upper_limit}")
-    print("")
-except Exception as e:
-    print("Error2: ", e)
-    print(f"Lower: {tc.lower_limit} | Upper: {tc.upper_limit}")
-    print("")
+    config_id = db.get_or_create_test_config(config1)
+    print("Inserted Configuration ID: ", config_id)
 
-try:
-    tc.upper_limit = 35
-    print(f"Lower: {tc.lower_limit} | Upper: {tc.upper_limit}")
-    print("")
-except Exception as e:
-    print("Error3: ", e)
-    print(f"Lower: {tc.lower_limit} | Upper: {tc.upper_limit}")
-    print("")
+    config_id = db.get_or_create_test_config(config2)
+    print("Inserted Configuration ID: ", config_id)
 
-try:
-    tc.upper_limit = 20
-    print(f"Lower: {tc.lower_limit} | Upper: {tc.upper_limit}")
-    print("")
-except Exception as e:
-    print("Error4: ", e)
-    print(f"Lower: {tc.lower_limit} | Upper: {tc.upper_limit}")
-    print("")
+    """config1 = TestConfig("Temperature Test", sens1, 10, 1.5, 12.0, 80.0, 10.0, 90.0)
+    config_id1 = db.add_test_config(config1)
+    print("Inserted Configuration ID: ", config_id1)
 
-try:
-    tc.lower_limit = True
-    print(f"Lower: {tc.lower_limit} | Upper: {tc.upper_limit}")
-    print("")
+    configu = db.get_all_test_configs()
+    print(configu)"""
 except Exception as e:
-    print("Error5: ", e)
-    print(f"Lower: {tc.lower_limit} | Upper: {tc.upper_limit}")
-    print("")
+    print(e)
+
+test_run = TestRun(config)
+test_run.execute()
+
+run_id = None
+try:
+    run_id = db.save_test_run(test_run, config_id)
+except Exception as e:
+    print("Save failed", e)
+try:
+    if run_id is not None:
+            print(db.get_test_run(run_id))
+    else:
+        print("test run wasn't saved")
+
+
+
+finally:
+    db.close()
+

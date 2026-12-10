@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
-from src.testbench.test_run import TestRun
-from src.testbench.test_config import TestConfig
+from src.testbench.run import TestRun
+from src.testbench.config import TestConfig
 from src.testbench.sensor import Sensor
 from src.testbench.measurement import Measurement
 
