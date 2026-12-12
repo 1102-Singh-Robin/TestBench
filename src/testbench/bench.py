@@ -9,14 +9,14 @@ class TestBench:
 
     def add_sensor(self, sensor):
         if isinstance(sensor, Sensor):
-            if sensor not in self.sensors:
-                self.sensors.append(sensor)
+            
+            if any(sensor.sensor_id == sens.sensor_id for sens in self.sensors):
+                raise ValueError(f"Sensor is already in the list with sensor_id: {sensor.sensor_id}")
             else:
-                raise ValueError("Sensor is already in the list.")
+                self.sensors.append(sensor)
         else:
             raise TypeError("Object is not an instance of Sensor class")
         
-
     def get_sensors(self):
         return self.sensors
 
@@ -51,7 +51,7 @@ class TestBench:
                 return {
                     "Minimum" : min(m.value for m in sensor_measurements),
                     "Maximum" : max(m.value for m in sensor_measurements),
-                    "Average" : sum(m.value for m in sensor_measurements) / len(sensor_measurements)}
+                    "Average" : round(sum(m.value for m in sensor_measurements) / len(sensor_measurements), 3)}
             else:
                 raise ValueError("Sensor has no measurements")
 

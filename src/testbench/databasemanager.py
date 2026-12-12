@@ -157,6 +157,16 @@ class DatabaseManager:
         result = self.connection.execute(sql, (run_id,))
         return result.fetchone()
 
+    def get_all_test_runs(self):
+        sql = """
+        SELECT *
+        FROM test_runs
+        ORDER BY run_id ASC
+        """
+
+        result = self.connection.execute(sql)
+        return result.fetchall()
+    
     def save_test_run(self, test_run: TestRun, config_id: int):
         try:
             sql = """INSERT INTO test_runs(config_id, status, start_time, end_time, overall_result) VALUES(?,?,?,?,?)"""
@@ -164,8 +174,8 @@ class DatabaseManager:
             run = (
                 config_id,
                 test_run.status,
-                test_run.start_time,
-                test_run.end_time,
+                test_run.start_time.isoformat(timespec="seconds") if test_run.start_time else None,
+                test_run.end_time.isoformat(timespec="seconds") if test_run.end_time else None,
                 test_run.overall_result,
             )
 
@@ -219,4 +229,15 @@ class DatabaseManager:
             """
 
         result = self.connection.execute(sql)
+        return result.fetchall()
+
+    def get_measurements_by_run_id(self, run_id):
+        sql = """
+            SELECT *
+            FROM measurements
+            WHERE run_id = ?
+            ORDER BY measurement_id ASC
+            """ 
+
+        result = self.connection.execute(sql, (run_id,))
         return result.fetchall()
