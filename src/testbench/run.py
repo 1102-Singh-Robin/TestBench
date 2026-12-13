@@ -3,7 +3,7 @@ from src.testbench.measurement import Measurement
 import random as rd
 import datetime as dt
 import time
-
+import numpy as np
 class TestRun:
     __test__ = False
     def __init__(self, config):
@@ -80,3 +80,20 @@ class TestRun:
         ):
             return True
         return False
+
+    def get_measurements_analysis(self):
+        readings = np.array([mes.value for mes in self.measurements])
+
+        if readings.size == 0:
+            raise ValueError("Measurements list is empty in TestRun")
+        
+        return {
+            "Minimum": readings.min(),
+            "Maximum": readings.max(),
+            "Mean": readings.mean(),
+            "Median": np.median(readings),
+            "Variance": readings.var(ddof=0),
+            "Standard Deviation": readings.std(ddof=0)
+            }
+
+

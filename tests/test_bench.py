@@ -215,3 +215,88 @@ def test_bench_get_measurements_statistics_rejects_unassociated_sensor():
     sens1 = Sensor("TEMP-101", "Temperature", "Celsius", "Test Station 1")
     with pytest.raises(ValueError):
         bench1.get_measurements_statistics(sens1)
+
+def test_bench_get_sensor_measurements_analysis():
+    bench1 = TestBench("Test Bench 1")
+    sens1 = Sensor("TEMP-101", "Temperature", "Celsius", "Test Station 1")
+
+    bench1.add_sensor(sens1)
+
+    meas1 = Measurement(sens1, 24)
+    meas2 = Measurement(sens1, 26)
+    meas3 = Measurement(sens1, 27)
+    meas4 = Measurement(sens1, 25)
+    meas5 = Measurement(sens1, 27)
+
+    bench1.add_measurement(meas1)
+    bench1.add_measurement(meas2)
+    bench1.add_measurement(meas3)
+    bench1.add_measurement(meas4)
+    bench1.add_measurement(meas5)
+
+    result = bench1.get_sensor_measurements_analysis(sens1)
+    expected_keys = {'Minimum', 
+                        'Maximum', 
+                        'Mean', 
+                        'Median', 
+                        'Variance', 
+                        'Standard Deviation'
+                        }
+
+    assert result["Minimum"] == 24
+    assert result["Maximum"] == 27
+    assert set(result.keys()) == expected_keys
+    assert result["Mean"] == pytest.approx(25.8) 
+    assert result["Median"] == 26
+    assert result["Variance"] == pytest.approx(1.36)
+    assert result["Standard Deviation"] == pytest.approx(1.1661903789690602)
+
+def test_bench_get_sensor_measurements_analysis_empty():
+    bench1 = TestBench("Test Bench 1")
+    sens1 = Sensor("TEMP-101", "Temperature", "Celsius", "Test Station 1")
+
+    bench1.add_sensor(sens1)
+
+    with pytest.raises(ValueError):
+        bench1.get_sensor_measurements_analysis(sens1)
+
+def test_bench_get_sensor_measurements_analysis_multiple_sensors():
+    bench1 = TestBench("Test Bench 1")
+    sens1 = Sensor("TEMP-101", "Temperature", "Celsius", "Test Station 1")
+    sens2 = Sensor("TEMP-201", "Temperature", "Celsius", "Test Station 1")
+
+    bench1.add_sensor(sens1)
+    bench1.add_sensor(sens2)
+
+    meas1 = Measurement(sens1, 24)
+    meas2 = Measurement(sens1, 26)
+    meas3 = Measurement(sens1, 27)
+    meas4 = Measurement(sens1, 25)
+    meas5 = Measurement(sens1, 27)
+    meas6 = Measurement(sens2, 30)
+    meas7 = Measurement(sens2, 32)
+
+    bench1.add_measurement(meas1)
+    bench1.add_measurement(meas2)
+    bench1.add_measurement(meas3)
+    bench1.add_measurement(meas4)
+    bench1.add_measurement(meas5)
+    bench1.add_measurement(meas6)
+    bench1.add_measurement(meas7)
+
+    result = bench1.get_sensor_measurements_analysis(sens1)
+    expected_keys = {'Minimum', 
+                        'Maximum', 
+                        'Mean', 
+                        'Median', 
+                        'Variance', 
+                        'Standard Deviation'
+                        }
+
+    assert result["Minimum"] == 24
+    assert result["Maximum"] == 27
+    assert set(result.keys()) == expected_keys
+    assert result["Mean"] == pytest.approx(25.8) 
+    assert result["Median"] == 26
+    assert result["Variance"] == pytest.approx(1.36)
+    assert result["Standard Deviation"] == pytest.approx(1.1661903789690602)

@@ -4,7 +4,7 @@ from src.testbench.run import TestRun
 from src.testbench.config import TestConfig
 from src.testbench.sensor import Sensor
 from src.testbench.measurement import Measurement
-
+import numpy as np
 class TestTestRun(unittest.TestCase):
     def setUp(self):
         self.sens = Sensor("T1", "Temperature", "C", "Bench 1")
@@ -51,6 +51,34 @@ class TestTestRun(unittest.TestCase):
                 self.t_run.execute()
     
                 self.assert_run_result(False, 3, "ABORTED")
+
+    def test_get_measurements_analysis(self):
+        self.readings = iter([24, 26, 27, 25, 27])
+
+        with patch.object(self.t_run, "generate_reading") as m:
+            m.side_effect = self._mock_generate_reading
+            self.t_run.execute()
+
+        expected_keys = {'Minimum', 
+                    'Maximum', 
+                    'Mean', 
+                    'Median', 
+                    'Variance', 
+                    'Standard Deviation'
+                    }
+
+        result = self.t_run.get_measurements_analysis()
+        self.assertEqual(set(result.keys()), expected_keys)
+        self.assertEqual(result["Minimum"], 24)
+        self.assertEqual(result["Maximum"], 27)
+        self.assertAlmostEqual(result["Mean"], 25.8)
+        self.assertEqual(result["Median"], 26)
+        self.assertAlmostEqual(result["Variance"], 1.36)
+        self.assertAlmostEqual(result["Standard Deviation"], 1.1661903789690602)
+
+    def test_get_measurements_analysis_empty(self):
+        with self.assertRaises(ValueError):
+            self.t_run.get_measurements_analysis()
 
 if __name__ == "__main__":
     unittest.main()

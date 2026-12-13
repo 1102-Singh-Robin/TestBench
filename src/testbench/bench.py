@@ -1,5 +1,7 @@
 from src.testbench.sensor import Sensor
 from src.testbench.measurement import Measurement
+import numpy as np
+
 class TestBench:
     __test__ = False
     def __init__(self, bench_name):
@@ -69,3 +71,19 @@ class TestBench:
             "First Reading" : min(m.timestamp for m in sensor_measurements),
             "Last Reading" : max(m.timestamp for m in sensor_measurements)
         }
+
+    def get_sensor_measurements_analysis(self, sensor: Sensor):
+        mes_by_sensor = self.get_measurements_by_sensor(sensor)
+        readings = np.array([mes.value for mes in mes_by_sensor])
+
+        if readings.size == 0:
+            raise ValueError("No measurements found for this sensor")
+        
+        return {
+            "Minimum": readings.min(),
+            "Maximum": readings.max(),
+            "Mean": readings.mean(),
+            "Median": np.median(readings),
+            "Variance": readings.var(ddof=0),
+            "Standard Deviation": readings.std(ddof=0)
+            }
