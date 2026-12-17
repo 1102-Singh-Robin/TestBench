@@ -5,7 +5,6 @@ from src.testbench.config import TestConfig
 from src.testbench.run import TestRun
 from src.testbench.measurement import Measurement
 
-
 class DatabaseManager:
     def __init__(self, db_path):
         self.db_path = db_path
@@ -14,6 +13,7 @@ class DatabaseManager:
     def connect(self):
         if self.connection is None:
             self.connection = sqlite3.connect(self.db_path)
+            self.connection.row_factory = sqlite3.Row
             self.connection.execute("PRAGMA foreign_keys = ON")
 
     def close(self):
@@ -238,6 +238,30 @@ class DatabaseManager:
             WHERE run_id = ?
             ORDER BY measurement_id ASC
             """ 
+
+        result = self.connection.execute(sql, (run_id,))
+        return result.fetchall()
+
+    def get_measurements_with_sensor_by_run_id(self, run_id):
+        sql = """
+            SELECT
+                measurements.measurement_id,
+                measurements.value,
+                measurements.timestamp,
+                sensors.sensor_id,
+                sensors.sensor_type,
+                sensors.unit AS sensor_unit,
+                sensors.location
+            FROM measurements
+            JOIN test_runs
+                ON measurements.run_id = test_runs.run_id
+            JOIN test_configs
+                ON test_runs.config_id = test_configs.config_id
+            JOIN sensors
+                ON test_configs.sensor_id = sensors.sensor_id
+            WHERE test_runs.run_id = ?
+            ORDER BY measurements.measurement_id ASC
+            """
 
         result = self.connection.execute(sql, (run_id,))
         return result.fetchall()

@@ -76,7 +76,7 @@ def test_database_manager_add_sensor(tmp_path):
     sensor_id = db.add_sensor(sens)
     added_sensor = db.get_sensor(sensor_id)
     db.close()
-    assert added_sensor == ("TEMP-101", "Temperature", "Celsius", "Test Station A")
+    assert tuple(added_sensor) == ("TEMP-101", "Temperature", "Celsius", "Test Station A")
 
 
 def test_database_manager_rejects_duplicate_sensor_id(tmp_path):
@@ -122,7 +122,7 @@ def test_database_manager_get_all_sensors(tmp_path):
     ]
     sensors_list = db.get_all_sensors()
 
-    assert sensors_list == expected_list
+    assert [tuple(row) for row in sensors_list] == expected_list
     db.close()
 
 
@@ -153,7 +153,7 @@ def test_database_manager_adds_test_config(tmp_path):
 
     expected_config = db.get_test_config(config_id)
 
-    assert expected_config == (
+    assert tuple(expected_config) == (
         config_id,
         "Temperature Test",
         "TEMP-101",
@@ -194,7 +194,7 @@ def test_database_manager_get_all_test_configs(tmp_path):
         (config_id2, "Temperature Test", "TEMP-201", 11, 1.5, 20.0, 80.0, 10.0, 90.0),
     }
 
-    assert actual_configs == expected_configs
+    assert {tuple(row) for row in actual_configs} == expected_configs
     assert len(actual_configs) == 2
     db.close()
 
@@ -446,7 +446,7 @@ def test_database_manager_adds_measurement(tmp_path):
 
     result = db.get_measurement(measurement_id)
 
-    assert result == (
+    assert tuple(result) == (
         measurement_id,
         run_id,
         meas1.value,
@@ -638,4 +638,127 @@ def test_database_manager_keeps_measurements_separate_between_runs(tmp_path):
     assert result1[1][2] == meas2.value
     assert result2[0][2] == meas3.value
     assert result2[1][2] == meas4.value
+    db.close()
+
+def test_database_manager_get_measurements_with_sensor_by_run_id(tmp_path):
+    db_path = tmp_path / "Test.db"
+    db = DatabaseManager(db_path)
+    db.connect()
+    db.create_tables()
+
+    sens1 = Sensor("TEMP-101", "Temperature", "Celsius", "Test Station A")
+    db.add_sensor(sens1)
+
+    config1 = TestConfig("Temperature Test", sens1, 10, 0.01, 20.0, 80.0, 10.0, 90.0)
+    config_id1 = db.get_or_create_test_config(config1)
+
+    run1 = TestRun(config1)
+    run_id = db.save_test_run(run1, config_id1)
+
+    meas1 = Measurement(sens1, 20)
+    meas2 = Measurement(sens1, 21)
+    meas3 = Measurement(sens1, 30)
+
+    meas1_id = db.add_measurement(run_id, meas1)
+    meas2_id = db.add_measurement(run_id, meas2)
+    meas3_id = db.add_measurement(run_id, meas3)
+
+    result = db.get_measurements_with_sensor_by_run_id(run_id)
+
+    expected = [
+        (meas1_id, meas1.value, meas1.timestamp.isoformat(timespec="seconds"), sens1.sensor_id, sens1.sensor_type, sens1.unit, sens1.location),
+        (meas2_id, meas2.value, meas2.timestamp.isoformat(timespec="seconds"), sens1.sensor_id, sens1.sensor_type, sens1.unit, sens1.location),
+        (meas3_id, meas3.value, meas3.timestamp.isoformat(timespec="seconds"), sens1.sensor_id, sens1.sensor_type, sens1.unit, sens1.location)
+    ]
+
+    assert [tuple(row) for row in result] == expected
+    db.close()
+
+def test_database_manager_returns_empty_joined_measurements_for_run_without_measurements(tmp_path):
+    db_path = tmp_path / "Test.db"
+    db = DatabaseManager(db_path)
+    db.connect()
+    db.create_tables()
+
+    sens1 = Sensor("TEMP-101", "Temperature", "Celsius", "Test Station A")
+    db.add_sensor(sens1)
+
+    config1 = TestConfig("Temperature Test", sens1, 10, 0.01, 20.0, 80.0, 10.0, 90.0)
+    config_id1 = db.get_or_create_test_config(config1)
+
+    run1 = TestRun(config1)
+    run_id = db.save_test_run(run1, config_id1)
+
+    result = db.get_measurements_with_sensor_by_run_id(run_id)
+
+    assert result == []
+    db.close()
+
+def test_database_manager_keeps_joined_measurements_separate_between_runs(tmp_path):
+    db_path = tmp_path / "Test.db"
+    db = DatabaseManager(db_path)
+    db.connect()
+    db.create_tables()
+
+    sens1 = Sensor("TEMP-101", "Temperature", "Celsius", "Test Station A")
+    db.add_sensor(sens1)
+
+    config1 = TestConfig("Temperature Test", sens1, 10, 0.01, 20.0, 80.0, 10.0, 90.0)
+    config_id1 = db.get_or_create_test_config(config1)
+
+    run1 = TestRun(config1)
+    run_id = db.save_test_run(run1, config_id1)
+
+    run2 = TestRun(config1)
+    run_id2 = db.save_test_run(run2, config_id1)
+
+    meas1 = Measurement(sens1, 20)
+    meas2 = Measurement(sens1, 21)
+    meas3 = Measurement(sens1, 30)
+    meas4 = Measurement(sens1, 24)
+    meas5 = Measurement(sens1, 33)
+
+    meas1_id = db.add_measurement(run_id, meas1)
+    meas2_id = db.add_measurement(run_id, meas2)
+    meas3_id = db.add_measurement(run_id, meas3)
+    meas4_id = db.add_measurement(run_id2, meas4)
+    meas5_id = db.add_measurement(run_id2, meas5)
+
+    result = db.get_measurements_with_sensor_by_run_id(run_id)
+
+    expected = [
+        (meas1_id, meas1.value, meas1.timestamp.isoformat(timespec="seconds"), sens1.sensor_id, sens1.sensor_type, sens1.unit, sens1.location),
+        (meas2_id, meas2.value, meas2.timestamp.isoformat(timespec="seconds"), sens1.sensor_id, sens1.sensor_type, sens1.unit, sens1.location),
+        (meas3_id, meas3.value, meas3.timestamp.isoformat(timespec="seconds"), sens1.sensor_id, sens1.sensor_type, sens1.unit, sens1.location)
+    ]
+
+    assert [tuple(row) for row in result] == expected
+    db.close()
+
+def test_database_manager_orders_joined_measurements_by_id(tmp_path):
+    db_path = tmp_path / "Test.db"
+    db = DatabaseManager(db_path)
+    db.connect()
+    db.create_tables()
+
+    sens1 = Sensor("TEMP-101", "Temperature", "Celsius", "Test Station A")
+    db.add_sensor(sens1)
+
+    config1 = TestConfig("Temperature Test", sens1, 10, 0.01, 20.0, 80.0, 10.0, 90.0)
+    config_id1 = db.get_or_create_test_config(config1)
+
+    run1 = TestRun(config1)
+    run_id = db.save_test_run(run1, config_id1)
+
+    meas1 = Measurement(sens1, 20)
+    meas2 = Measurement(sens1, 21)
+    meas3 = Measurement(sens1, 30)
+
+    db.add_measurement(run_id, meas1)
+    db.add_measurement(run_id, meas2)
+    db.add_measurement(run_id, meas3)
+
+    result = db.get_measurements_with_sensor_by_run_id(run_id)
+    result = [tuple(row) for row in result]
+    assert result[0][0] < result[1][0] < result[2][0]
     db.close()

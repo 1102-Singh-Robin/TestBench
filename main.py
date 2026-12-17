@@ -1,13 +1,7 @@
-import numpy as np
+from src.testbench.sensor import Sensor
+from src.testbench.measurement import Measurement
 
-readings = np.array([24, 26, 27, 25, 27])
-#np.set_printoptions(legacy="1.25")
+sens1 = Sensor("TEMP-101", "Temperature", "Celsius", "Test Station A")
+meas1 = Measurement(sens1, 20)
 
-print({
-            "Minimum": readings.min(),
-            "Maximum": readings.max(),
-            "Mean": readings.mean(),
-            "Median": np.median(readings),
-            "Variance": readings.var(ddof=0),
-            "Standard Deviation": readings.std(ddof=0)
-            })
+print(meas1.sensor, meas1.value, meas1.unit, meas1.timestamp)
